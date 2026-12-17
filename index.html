@@ -201,8 +201,10 @@ h3{margin:0 0 6px;font:700 17px Georgia,serif}.empty{color:var(--mut);padding:18
 <label for="bcw">Wastage when cutting (%), optional</label><input id="bcw" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
 <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink)"><input type="checkbox" id="bcav" checked style="width:auto"> Average with the stock I already have</label>
 <div id="bct"></div><button class="btn" id="bcg">Save these costs</button></div>
+<button class="btn" id="apt" style="margin-top:12px">➕ Add product</button>
 <input id="sq" placeholder="🔍 Search products in stock" style="margin-top:12px" aria-label="Search stock">
 <label style="display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--ink)"><input type="checkbox" id="sqo" style="width:auto"> Show only out of stock</label>
+<button class="btn" id="goadd" style="width:100%;margin-top:12px">➕ Add product</button>
 <div id="stkl"></div>
 <div class="card"><h3>Add a product</h3><div class="row"><input id="np" placeholder="Product name" aria-label="Product name"><input id="nl" list="sz" placeholder="First size" aria-label="First size"></div><div class="row" style="margin-top:10px"><input id="npp" type="number" inputmode="decimal" placeholder="Price ₦" aria-label="Price"><input id="npq" type="number" inputmode="decimal" placeholder="Qty in stock" aria-label="Quantity in stock"></div><button class="ghost" id="addp" style="margin-top:10px">Add product</button></div>
 <div class="card"><h3>Sales recorded before tracking</h3><div id="rcp"></div></div>
@@ -325,7 +327,7 @@ ${a.map(s=>`<small style="display:block;color:var(--mut);margin-top:6px">${fd(s.
 <a class="ghost lk" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">Remind on WhatsApp</a></div>`}).join(''):'<div class="card empty">No one owes you. All orders are paid.</div>'}
 $('#debtl').onclick=e=>{const dd=e.target.dataset;if(dd.di)return dcOpen(dd.di,'i','s','debt');if(dd.dr)return dcOpen(dd.dr,'r','s','debt');const k=e.target.dataset.pay;if(k==null)return;let amt=+$('#dp'+e.target.dataset.i).value;if(!(amt>0))return toast('Enter the amount paid');
 S.filter(s=>s.pd<s.t&&(s.c||'No name')===k).reverse().forEach(s=>{amt-=pay(s,amt,null,$('#dm'+e.target.dataset.i).value)});sv('jgv_sales',S);debts();toast('Payment recorded')};
-function stock(){$('#stkl').innerHTML=P.map((p,i)=>(($('#sq').value&&!p.n.toLowerCase().includes($('#sq').value.toLowerCase()))||($('#sqo').checked&&!p.v.some(v=>v.oos||(v.st!=null&&v.st<=0))))?'':`<div class="card"><h3>${esc(p.n)}</h3>`+p.v.map((x,j)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="sale" style="border:0;padding:0"><div><b>${esc(x.l)}</b> <button class="ghost" data-del="${i}-${j}" style="padding:3px 8px;font-size:12px">Remove</button></div><span class="${(x.oos||(x.st!=null&&x.st<=0))?'owe':''}" style="font-weight:700">${(x.oos||(x.st!=null&&x.st<=0))?'Out of stock':x.st==null?'Not tracked':(+x.st.toFixed(2))+' left'}</span></div>
+function stock(){$('#stkl').innerHTML=P.map((p,i)=>(($('#sq').value&&!p.n.toLowerCase().includes($('#sq').value.toLowerCase()))||($('#sqo').checked&&!p.v.some(v=>v.oos||(v.st!=null&&v.st<=0))))?'':`<div class="card"><h3>${esc(p.n)}</h3><div class="row" style="margin-bottom:8px"><button class="ghost" data-ren="${i}">✏️ Rename</button><button class="ghost" data-dp="${i}" style="color:#b3261e">🗑 Delete product</button></div>`+p.v.map((x,j)=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="sale" style="border:0;padding:0"><div><b>${esc(x.l)}</b> <button class="ghost" data-del="${i}-${j}" style="padding:3px 8px;font-size:12px">Remove</button></div><span class="${(x.oos||(x.st!=null&&x.st<=0))?'owe':''}" style="font-weight:700">${(x.oos||(x.st!=null&&x.st<=0))?'Out of stock':x.st==null?'Not tracked':(+x.st.toFixed(2))+' left'}</span></div>
 <button class="ghost" data-oos="${i}-${j}" style="width:100%;margin-top:8px;font-weight:700;${x.oos?'border-color:var(--g);color:var(--g)':''}">${x.oos?'✅ Back in stock':'🚫 Mark out of stock'}</button>
 <div class="row" style="margin-top:6px"><div><label for="pr${i}-${j}" style="margin:0">Selling price ₦</label><input id="pr${i}-${j}" type="number" inputmode="decimal" value="${x.pr||''}" placeholder="0" data-pr="${i}-${j}"></div><div><label for="cp${i}-${j}" style="margin:0">Cost price ₦</label><input id="cp${i}-${j}" type="number" inputmode="decimal" min="0" value="${x.cp!=null?x.cp:''}" placeholder="What you paid" data-cp="${i}-${j}"></div></div>
 <small id="pf${i}-${j}" style="display:block;margin:6px 0 0;font-weight:700">${pfText(x)}</small>${x.hist&&x.hist.length?`<small style="display:block;color:var(--mut)">Bought at: ${x.hist.slice(-3).map(h=>N(h.c)+' ('+h.d.slice(8)+'/'+h.d.slice(5,7)+')').join(', ')}</small>`:''}
@@ -341,6 +343,10 @@ $('#stkl').onchange=e=>{const d0=e.target.dataset.st;if(d0!=null){const[a,b]=d0.
 if(d!=null)v.pr=+e.target.value||0;else if(e.target.value==='')delete v.cp;else{setCost(P[i],v,Math.max(0,+e.target.value));sv('jgv_sales',S)}
 sv('jgv_prods',P);dirty=1;$('#pf'+k).innerHTML=pfText(v);toast(d!=null?'Price saved':'Cost saved')};
 $('#stkl').onclick=e=>{const d=e.target.dataset;
+if(d.ren!=null){const p=P[d.ren],n=(prompt('New name for '+p.n,p.n)||'').trim();if(!n||n===p.n)return;if(P.some(x=>x!==p&&x.n.toLowerCase()===n.toLowerCase()))return toast('That name already exists');p.n=n;fin('Product renamed');return prods()}
+if(d.dp!=null){if(d.c!=='1'){d.c='1';e.target.textContent='Tap again to delete';return}P.splice(+d.dp,1);fin('Product deleted');return prods()}
+if(d.ren!=null){const p=P[d.ren],v=(prompt('New name for '+p.n,p.n)||'').trim();if(!v||v===p.n)return;if(P.some(x=>x!==p&&x.n.toLowerCase()===v.toLowerCase()))return toast('A product with that name already exists');p.n=v;prods();return fin('Product renamed')}
+if(d.dp!=null){const p=P[d.dp];if(!confirm('Delete '+p.n+' and all its sizes and stock? Past sales records stay.'))return;P.splice(d.dp,1);prods();return fin('Product deleted')}
 if(d.oos!=null){const[i,j]=d.oos.split('-'),x=P[i].v[j];if(x.oos){delete x.oos;fin(x.l+' is back in stock'+((x.st!=null&&x.st<=0)?'. Add the quantity under In stock':''))}else{x.oos=1;if(x.st!=null)x.st=0;fin(x.l+' marked out of stock')}return}
 if(d.add!=null){const[i,j]=d.add.split('-'),v=+$('#sa'+d.add).value,cs=+$('#sc'+d.add).value;if(!v)return toast('Enter a quantity');const x=P[i].v[j];
 if(cs>0){const nc=blend(x,v,cs);setCost(P[i],x,nc);(x.hist=x.hist||[]).push({d:today(),q:v,c:cs});x.hist=x.hist.slice(-6);sv('jgv_sales',S)}
@@ -348,7 +354,9 @@ x.st=r2((x.st||0)+v);delete x.oos;fin(cs>0?'Stock added. Cost is now '+N(x.cp):'
 else if(d.open!=null){const[i,j]=d.open.split('-'),f=P[i].v[j];openPack(i,j,f.br.to,1,f.br.n)}
 else if(d.ns!=null){const l=$('#ns'+d.ns).value.trim();if(!l)return toast('Enter a size');const ps=P[d.ns];if(ps.v.some(y=>y.l.toLowerCase()===l.toLowerCase()))return toast('That size already exists');const x=V(l);x.pr=+$('#nsp'+d.ns).value||0;const q=$('#nsq'+d.ns).value;if(q!=='')x.st=Math.max(0,+q);ps.v.push(x);fin('Size added')}
 else if(d.del!=null){if(d.c!=='1'){e.target.dataset.c='1';e.target.textContent='Tap again';return}const[i,j]=d.del.split('-');P[i].v.splice(j,1);fin('Size removed')}};
-$('#addp').onclick=()=>{const n=$('#np').value.trim(),l=$('#nl').value.trim();if(!n||!l)return toast('Enter a name and a first size');const x=V(l);x.pr=+$('#npp').value||0;if($('#npq').value!=='')x.st=Math.max(0,+$('#npq').value);P.push({n,v:[x]});$('#np').value=$('#nl').value=$('#npp').value=$('#npq').value='';fin('Product added')};
+$('#apt').onclick=()=>{$('#np').scrollIntoView({block:'center'});$('#np').focus()};
+$('#goadd').onclick=()=>{$('#np').scrollIntoView({block:'center'});$('#np').focus()};
+$('#addp').onclick=()=>{const n=$('#np').value.trim(),l=$('#nl').value.trim();if(!n||!l)return toast('Enter a name and a first size');const x=V(l);x.pr=+$('#npp').value||0;if($('#npq').value!=='')x.st=Math.max(0,+$('#npq').value);if(P.some(p=>p.n.toLowerCase()===n.toLowerCase()))return toast('That product already exists. Add a size under it');P.push({n,v:[x]});$('#np').value=$('#nl').value=$('#npp').value=$('#npq').value='';prods();fin('Product added');prods()};
 function summ(){const t=today(),m=t.slice(0,7),R=f=>S.filter(f).reduce((a,s)=>a+s.t,0),ow=S.reduce((a,s)=>a+s.t-s.pd,0);
 $('#stats').innerHTML=[['Today',R(s=>s.d==t),'gold'],['Last 7 days',R(s=>s.d>=ago(6)),''],['This month',R(s=>s.d.slice(0,7)==m),''],['This year',R(s=>s.d.slice(0,4)==t.slice(0,4)),''],['All time sold',R(s=>1),'gold'],['All-time orders',S.length,'n'],['All-time received',S.reduce((x,s)=>x+s.pd,0),''],['Profit this month (est.)',profOf(S.filter(s=>s.d.slice(0,7)==m)),'gold'],['All-time profit (est.)',profOf(S),''],['Owed to you',ow,'red']].map(a=>`<div class="stat ${a[2]=='n'?'':a[2]}"><small>${a[0]}</small><b>${a[2]=='n'?a[1]:N(a[1])}</b></div>`).join('');
 const o={};S.filter(s=>s.d.slice(0,7)==m).forEach(s=>s.items.forEach(i=>o[i.p]=(o[i.p]||0)+i.q*i.pr));const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,5),mx=e[0]?e[0][1]:1;
@@ -403,7 +411,7 @@ function mergeProds(b,l,c,lw){const key=s=>String(s).toLowerCase(),map=(a,f)=>ne
  return out}
 const clean=v=>JSON.parse(JSON.stringify(v));
 const localState=()=>clean({p:P,s:S,x:X,m:M,f:F,a:G,l:L,ts:TS});
-function mergeState(base,l,c){const lw=l.ts>=c.ts,out={p:mergeProds(base&&base.p,l.p,c.p,lw),ts:Math.max(l.ts,c.ts)};
+function mergeState(base,l,c){const lw=l.ts>=c.ts,out={p:!base&&!l.ts&&c.p.length?c.p:mergeProds(base&&base.p,l.p,c.p,lw),ts:Math.max(l.ts,c.ts)};
  for(const k of Object.values(KINDS))out[k]=mergeList(base?base.h[k]:{},l[k],c[k],lw);
  out.s.sort((a,b)=>b.id-a.id);return out}
 const baseOf=st=>({p:st.p,h:Object.fromEntries(Object.values(KINDS).map(k=>[k,Object.fromEntries(st[k].map(r=>[r.id,hash(r)]))]))});
