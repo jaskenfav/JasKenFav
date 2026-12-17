@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JasKenFav Sales Book</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b5d3a">
+<link rel="icon" href="icon-192.png">
 <style>
 :root{--bg:#f7f2e8;--card:#fff;--ink:#14231a;--mut:#5d6b62;--g:#0f3d24;--g2:#2d5e3b;--gold:#c9a052;--red:#d62d20;--line:#e3dccb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1610;--card:#16231a;--ink:#eef2ea;--mut:#9fb0a4;--line:#27382c;--g:#7fc79a}}
@@ -867,4 +870,5 @@ if(d.lpr){const[li,pi]=d.lpr.split('|'),l=L.find(x=>x.id==li);l.rep=l.rep.filter
 if(d.lne){const l=L.find(x=>x.id==d.lne);LE=l.id;$('#lnw').value=l.w;$('#lna').value=l.a;$('#lnd').value=l.d;$('#lnu').value=l.u||'';$('#lnn').value=l.n||'';$('#lnsv').textContent='Update loan';$('#lncx').classList.remove('hide');$('#lnw').scrollIntoView({block:'center'})}
 if(d.lnx){if(e.target.dataset.c!=='1'){e.target.dataset.c='1';e.target.textContent='Tap again to delete';return}L=L.filter(x=>x.id!=d.lnx);sv('jgv_loan',L);lnR()}};
 $('#rs').onclick=restore;$('#pst').onchange=pw;$('#paid').oninput=bal;$('#date').oninput=dl;$('#date').onchange=dl;$('#rd').value=today();$('#date').value=today();prods();cart();dl();$('#xd').value=today();$('#md').value=today();xdl();initSync();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
