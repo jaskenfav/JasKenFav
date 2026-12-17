@@ -695,9 +695,9 @@ const mo={},g=m=>mo[m]=mo[m]||{o:0,s:0,r:0,e:0,rs:0};
 S.filter(s=>inr(s.d)).forEach(s=>{const x=g(s.d.slice(0,7));x.o++;x.s+=s.t});S.forEach(s=>(s.pay||[]).filter(p=>inr(p.d)).forEach(p=>g(p.d.slice(0,7)).r+=p.a));
 X.filter(x=>inr(x.d)).forEach(x=>{const y=g(x.d.slice(0,7));y.e+=x.a;if(/stock purchase|restock/i.test(x.cat||''))y.rs+=x.a});
 return csv(['Month','Orders','Total sales','Money received','Total expenses','Of which stock purchases','Other expenses','Sales minus other expenses'],Object.keys(mo).sort().map(m=>{const x=mo[m];return[m,x.o,x.s,x.r,x.e,x.rs,x.e-x.rs,x.s-(x.e-x.rs)]}))}
-async function dl(k){const nm={sales:'Sales',payments:'Payments',expenses:'Expenses',money:'Money-movements',stock:'Stock-and-prices',monthly:'Monthly-summary',funds:'Funds-from-people'},data=xdata(k);
+async function exportCsv(k){const nm={sales:'Sales',payments:'Payments',expenses:'Expenses',money:'Money-movements',stock:'Stock-and-prices',monthly:'Monthly-summary',funds:'Funds-from-people'},data=xdata(k);
 try{saveBrowserFile('JasKenFav-'+nm[k]+'-'+today()+'.csv',data,'text/csv;charset=utf-8');return true}catch(e){try{await navigator.clipboard.writeText(data);toast(nm[k]+' copied. Paste it into a new sheet')}catch(x){toast('Download not available here')}return false}}
-$('#xbt').onclick=async e=>{const k=e.target.dataset.dl;if(!k)return;if(k=='all'){for(const x of['sales','payments','expenses','money','funds','stock','monthly']){if(!await dl(x))break}toast('Done')}else if(await dl(k))toast('Saved')};
+$('#xbt').onclick=async e=>{const k=e.target.dataset.dl;if(!k)return;if(k=='all'){for(const x of['sales','payments','expenses','money','funds','stock','monthly']){if(!await exportCsv(x))break}toast('Done')}else if(await exportCsv(k))toast('Saved')};
 $('#xpd').onchange=()=>$('#xrg').classList.toggle('hide',$('#xpd').value!=='range');
 const MU={kg:['m',1],g:['m',.001],l:['v',1],cl:['v',.01],ml:['v',.001]};
 const parseQ=l=>{const m=/^\s*(\d+(?:\.\d+)?)\s*(kg|g|l|cl|ml)\b/i.exec(l||'');if(!m)return null;const u=MU[m[2].toLowerCase()];return{d:u[0],a:+m[1]*u[1]}};
