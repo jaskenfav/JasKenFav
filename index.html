@@ -968,6 +968,9 @@ function lastSold(p,l){let d='';S.forEach(s=>s.items.forEach(i=>{if(i.p===p&&i.l
 /* ---- Insights screen ---- */
 const row=(a,b,c)=>`<div class="sale"><div><b>${a}</b>${b?`<small>${b}</small>`:''}</div>${c?`<div class="amt">${c}</div>`:''}</div>`;
 const det=(t,h,o)=>`<details class="card"${o?' open':''}><summary style="font-weight:700;font-size:17px;cursor:pointer">${t}</summary><div style="margin-top:10px">${h}</div></details>`;
+let PL=[{p:'0',s:'0',q:'',c:'',ex:''}];
+function uLines(){const e=$('#ulines');if(!e)return;e.innerHTML=PL.map((l,i)=>{if(!P[l.p])l.p='0';const pr=P[l.p];if(pr&&!pr.v[l.s])l.s='0';return `<div class="card" style="margin:8px 0"><label for="up${i}">Product</label><select id="up${i}" data-i="${i}" data-f="p">${P.map((x,k)=>`<option value="${k}"${k==l.p?' selected':''}>${esc(x.n)}</option>`).join('')}</select><label for="us${i}">Size</label><select id="us${i}" data-i="${i}" data-f="s">${(pr?pr.v:[]).map((v,k)=>`<option value="${k}"${k==l.s?' selected':''}>${esc(v.l)}</option>`).join('')}</select><div class="row"><div><label for="uq${i}">Quantity bought</label><input id="uq${i}" data-i="${i}" data-f="q" type="number" inputmode="decimal" value="${esc(l.q)}"></div><div><label for="uc${i}">Cost each ₦</label><input id="uc${i}" data-i="${i}" data-f="c" type="number" inputmode="decimal" value="${esc(l.c)}"></div></div><label for="ue${i}">Expiry (optional)</label><input id="ue${i}" data-i="${i}" data-f="ex" type="date" value="${esc(l.ex)}">${PL.length>1?`<button class="ghost" data-ur="${i}" style="margin-top:8px">Remove this item</button>`:''}</div>`}).join('')}
+function uTot(){const e=$('#utot');if(!e)return;let t=0,n=0;PL.forEach(l=>{if(+l.q>0&&+l.c>0){t+=l.q*l.c;n++}});e.innerHTML=n?'Total for '+n+' item'+(n>1?'s':'')+': <b>'+N(r2(t))+'</b>':''}
 function insR(){if(!$('#ins'))return;const lo=lowList(),rp=repList(),ex=expList(),t=today();
  const att=det('⚠️ Needs attention',
   `<b>📦 Low stock (${lo.length})</b>`+(lo.length?lo.map(([p,v])=>row(esc(vlab(p,v)),'',v.oos||v.st<=0?'<span class="owe">Out</span>':v.st+' left')).join('')+`<a class="ghost lk" style="margin-top:8px" target="_blank" rel="noopener" href="${wa('Please supply for '+BZ.n+':\n'+lo.map(([p,v])=>'• '+vlab(p,v)+' (have '+(v.st||0)+')').join('\n'),'')}">Send reorder list on WhatsApp</a>`:'<div class="empty">Nothing is running low.</div>')+
@@ -977,10 +980,8 @@ function insR(){if(!$('#ins'))return;const lo=lowList(),rp=repList(),ex=expList(
  /* purchases */
  const sups=[...new Set(UP.map(u=>u.sup).filter(Boolean))],pl=UP.slice().sort((a,b)=>b.id-a.id);
  const pur=det('🚚 Supplier purchases',`<label for="usp">Supplier</label><input id="usp" list="usl" placeholder="e.g. Mile 12 market"><datalist id="usl">${sups.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
-  <label for="upr">Product</label><select id="upr">${P.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('')}</select><label for="uzs">Size</label><select id="uzs"></select>
-  <div class="row"><div><label for="uqt">Quantity bought</label><input id="uqt" type="number" inputmode="decimal"></div><div><label for="ucs">Cost each ₦</label><input id="ucs" type="number" inputmode="decimal"></div></div>
-  <div class="row"><div><label for="udt">Date</label><input id="udt" type="date" value="${t}"></div><div><label for="uex">Expiry (optional)</label><input id="uex" type="date"></div></div>
-  <label for="upf">Paid from</label><select id="upf"><option value="acct">Business account</option><option value="cash">Business cash</option><option value="own">My own money (business owes me)</option><option value="">Not paid yet (do not record money)</option></select><button class="btn" id="usv" style="margin-top:10px">Save purchase and add to stock</button><h4 style="margin:14px 0 4px">Recent purchases</h4>`+
+  <div id="ulines"></div><button class="ghost" id="uadd" style="margin-top:6px">➕ Add another item</button><div class="row" style="margin-top:8px"><div><label for="udt">Date</label><input id="udt" type="date" value="${t}"></div></div>
+  <label for="upf">Paid from</label><select id="upf"><option value="acct">Business account</option><option value="cash">Business cash</option><option value="own">My own money (business owes me)</option><option value="">Not paid yet (do not record money)</option></select><div id="utot" style="margin:8px 0"></div><button class="btn" id="usv" style="margin-top:10px">Save purchase and add to stock</button><h4 style="margin:14px 0 4px">Recent purchases</h4>`+
   (pl.length?pl.slice(0,25).map(u=>{const pv=pl.find(x=>x.id<u.id&&x.p===u.p&&x.l===u.l),ch=pv?Math.round((u.c-pv.c)/pv.c*100):0;return row(esc(u.p+' '+u.l),`${fd(u.d)}${u.sup?' • '+esc(u.sup):''} • ${u.q} × ${N(u.c)}`,(ch?`<span class="${ch>0?'owe':''}" style="${ch<0?'color:var(--g)':''}">${ch>0?'▲':'▼'} ${Math.abs(ch)}%</span><br>`:'')+N(u.q*u.c))+`<button class="ghost" data-ud="${u.id}" style="margin:0 0 6px">Remove record</button>`}).join(''):'<div class="empty">No purchases recorded yet.</div>'));
  /* trends */
  const a=agg(ago(IS.sd-1),t).sort((x,y)=>y.r-x.r),top=a.slice(0,8),mx=Math.max(1,...top.map(x=>x.r)),slow=[];
@@ -1003,23 +1004,27 @@ function insR(){if(!$('#ins'))return;const lo=lowList(),rp=repList(),ex=expList(
  /* report */
  const rep=det('📄 Monthly report',`<label for="rmo">Month</label><input id="rmo" type="month" value="${t.slice(0,7)}"><div class="row" style="margin-top:10px"><button class="btn" id="rpdf">Download PDF</button><button id="rxl" class="ghost">Download Excel</button></div>`);
  const keep=[...document.querySelectorAll('#ins details')].map(d=>d.open);
- $('#ins').innerHTML=att+pur+trd+cus+csh+act+rep;document.querySelectorAll('#ins details').forEach((d,i)=>{if(keep[i]!==undefined)d.open=keep[i]});uSz();zEx()}
-function uSz(){const p=P[$('#upr')&&$('#upr').value];if(p)$('#uzs').innerHTML=p.v.map((v,j)=>`<option value="${j}">${esc(v.l)}</option>`).join('')}
+ $('#ins').innerHTML=att+pur+trd+cus+csh+act+rep;document.querySelectorAll('#ins details').forEach((d,i)=>{if(keep[i]!==undefined)d.open=keep[i]});uLines();uTot();zEx()}
 function zEx(){if(!$('#zex'))return;const d=$('#zdt').value;let rc=0,sp=0;S.forEach(s=>(s.pay||[]).forEach(p=>{if(p.d===d&&(p.m||'cash')==='cash')rc+=p.a}));X.forEach(x=>{if(x.d===d&&x.src==='cash')sp+=x.a});
 const o=$('#zop');if(o.dataset.u!=='1'){const pv=ZC.filter(z=>z.d<d).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.id-a.id)[0];o.value=pv?pv.ct:''}
 const op=+o.value||0,ex=r2(op+rc-sp),z=$('#zex');z.dataset.m=r2(rc-sp);z.dataset.v=ex;
 z.innerHTML='Cash received: <b>'+N(rc)+'</b><br>Cash spent: <b>'+N(sp)+'</b><br>Expected in the box: <b>'+N(ex)+'</b> (start + received − spent)'}
 $('#ins').addEventListener('change',e=>{const i=e.target,id=i.id;
- if(id==='upr')uSz();if(id==='zdt'){$('#zop').dataset.u='';zEx()}if(id==='zop'){i.dataset.u='1';zEx()}
+ if(i.dataset.f){const l=PL[+i.dataset.i];l[i.dataset.f]=i.value;if(i.dataset.f==='p'){l.s='0';uLines()}uTot();return}if(id==='zdt'){$('#zop').dataset.u='';zEx()}if(id==='zop'){i.dataset.u='1';zEx()}
  if(['slo','smg','sex','ssd'].includes(id)){IS[{slo:'lo',smg:'mg',sex:'ex',ssd:'sd'}[id]]=Math.max(0,+i.value||0);ls('jgv_ins',IS);insR()}
  if(i.dataset.cp!=null){let c=CU.find(x=>x.n.toLowerCase()===i.dataset.cp.toLowerCase());if(!c)CU.push(c={id:Date.now(),d:today(),n:i.dataset.cp,ph:''});c.ph=i.value.trim();sv('jgv_cust',CU);toast('Phone saved');insR()}});
+$('#ins').addEventListener('input',e=>{const i=e.target;if(i.dataset.f&&i.dataset.f!=='p'&&i.dataset.f!=='s'){PL[+i.dataset.i][i.dataset.f]=i.value;uTot()}});
 $('#ins').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id==='uadd'){PL.push({p:'0',s:'0',q:'',c:'',ex:''});return uLines()}
+ if(d.ur!=null){PL.splice(+d.ur,1);uLines();return uTot()}
  if(d.rp){const[i,j]=d.rp.split('-'),v=P[i].v[j];v.pr=sugPrice(v);sv('jgv_prods',P);dirty=1;toast('Price updated');return insR()}
- if(d.ud){const lk=X.some(x=>x.pu==d.ud);if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to remove'+(lk?' with its expense':'')+' (stock stays as is)';return}UP=UP.filter(u=>u.id!=d.ud);sv('jgv_purch',UP);if(lk){X=X.filter(x=>x.pu!=d.ud);sv('jgv_exp',X)}return insR()}
- if(b.id==='usv'){const p=P[$('#upr').value],v=p&&p.v[$('#uzs').value],q=+$('#uqt').value,c=+$('#ucs').value;if(!v||!(q>0)||!(c>0))return toast('Enter quantity and cost');
-  const old=v.cp,ex=$('#uex').value;quiet=1;v.cp=blend(v,q,c);v.st=r2((v.st||0)+q);delete v.oos;if(ex)v.ex=(v.ex&&v.st>q&&v.ex<ex)?v.ex:ex;
-  const pid=Date.now(),pd=$('#udt').value||today(),sup=$('#usp').value.trim(),src=$('#upf').value;UP.push({id:pid,d:pd,sup,p:p.n,l:v.l,q,c,ex});if(src)X.push({id:pid+1,d:pd,cat:'Stock purchase',n:(sup?sup+': ':'')+p.n+' '+v.l+' ×'+q,a:r2(q*c),src,pu:pid});sv('jgv_purch',UP);if(src)sv('jgv_exp',X);sv('jgv_prods',P);quiet=0;dirty=1;
-  const m=v.pr>0?Math.round((v.pr-v.cp)/v.pr*100):null;toast(m!=null&&m<IS.mg?'Saved. Margin is now '+m+'%: consider raising the price':'Purchase saved'+(src?' and recorded as an expense':''));return insR()}
+ if(d.ud){const u=UP.find(x=>x.id==d.ud),key=u&&(u.bid||u.id),xe=X.find(x=>x.pu==key);if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to remove'+(xe?' (its share of the expense goes too)':'')+' (stock stays as is)';return}UP=UP.filter(x=>x.id!=d.ud);sv('jgv_purch',UP);if(xe){xe.a=r2(xe.a-u.q*u.c);if(xe.a<=0.009)X=X.filter(x=>x!==xe);sv('jgv_exp',X)}return insR()}
+ if(b.id==='usv'){const used=PL.filter(l=>l.q||l.c),ok=used.filter(l=>+l.q>0&&+l.c>0);if(!ok.length||ok.length<used.length)return toast('Enter quantity and cost for every item');
+  const bid=Date.now(),pd=$('#udt').value||today(),sup=$('#usp').value.trim(),src=$('#upf').value,warn=[];let tot=0;quiet=1;
+  ok.forEach((l,k)=>{const p=P[l.p],v=p.v[l.s],q=+l.q,c=+l.c;v.cp=blend(v,q,c);v.st=r2((v.st||0)+q);delete v.oos;if(l.ex)v.ex=(v.ex&&v.st>q&&v.ex<l.ex)?v.ex:l.ex;UP.push({id:bid+k,bid,d:pd,sup,p:p.n,l:v.l,q,c,ex:l.ex||''});tot+=q*c;if(v.pr>0&&(v.pr-v.cp)/v.pr*100<IS.mg)warn.push(p.n+' '+v.l)});
+  if(src)X.push({id:bid+ok.length+1,d:pd,cat:'Stock purchase',n:(sup?sup+': ':'')+ok.map(l=>P[l.p].n+' '+P[l.p].v[l.s].l+' ×'+l.q).join(', '),a:r2(tot),src,pu:bid});
+  sv('jgv_purch',UP);if(src)sv('jgv_exp',X);sv('jgv_prods',P);quiet=0;dirty=1;PL=[{p:'0',s:'0',q:'',c:'',ex:''}];
+  toast(ok.length+' item'+(ok.length>1?'s':'')+' saved'+(src?' and recorded as one expense of '+N(r2(tot)):'')+(warn.length?'. Low margin: '+warn.join(', '):''));return insR()}
  if(b.id==='zsv'){const ct=$('#zct').value;if(ct==='')return toast('Enter the cash you counted');const op=+$('#zop').value||0,ex=r2(op+(+$('#zex').dataset.m||0));ZC.push({id:Date.now(),d:$('#zdt').value||today(),op,ex,ct:+ct,df:r2(+ct-ex),n:$('#znt').value.trim(),w:me()});sv('jgv_cash',ZC);toast('Saved');return insR()}
  if(b.id==='rpdf')return repPdf($('#rmo').value);if(b.id==='rxl')return repXlsx($('#rmo').value)});
 
