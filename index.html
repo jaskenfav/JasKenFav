@@ -965,6 +965,40 @@ function sales(a,b){return S.filter(s=>s.d>=a&&s.d<=b)}
 function agg(a,b){const m={};sales(a,b).forEach(s=>s.items.forEach(i=>{const k=i.p+' '+i.l,e=m[k]=m[k]||{k,q:0,r:0,pf:0};e.q+=i.q;e.r+=i.q*i.pr;const l=lineProfit(i);if(l!=null)e.pf+=l}));return Object.values(m)}
 function lastSold(p,l){let d='';S.forEach(s=>s.items.forEach(i=>{if(i.p===p&&i.l===l&&s.d>d)d=s.d}));return d}
 
+/* ---- CRM customers ---- */
+let CD={},CE=null,CQ='',CM='';
+const ckey=n=>String(n||'').trim().toLowerCase();
+const CF=[['n','Name *','text','e.g. Mama Ngozi'],['ph','Phone number','tel','e.g. 0803 123 4567'],['wa','WhatsApp number','tel','Leave empty if same as phone'],['em','Email','email','e.g. name@email.com'],['ad','Address','text','House number, street, area, city'],['nt','Note (optional)','text','e.g. Prefers Saturday delivery']];
+function cuData(){const m={};
+ S.forEach(s=>{const n=(s.c||'').trim();if(!n)return;const k=ckey(n),e=m[k]=m[k]||{k,n,o:0,sp:0,ow:0,ld:'',it:{},rec:null};e.o++;e.sp+=s.t;e.ow+=s.t-s.pd;if(s.d>e.ld)e.ld=s.d;s.items.forEach(i=>e.it[i.p]=(e.it[i.p]||0)+1)});
+ try{G.forEach(g=>{const n=(g.c||'').trim();if(!n)return;const k=ckey(n),e=m[k]=m[k]||{k,n,o:0,sp:0,ow:0,ld:'',it:{},rec:null},t=gT(g);e.o++;e.sp+=t;e.ow+=Math.max(0,t-gPd(g));if(g.d>e.ld)e.ld=g.d;(g.items||[]).forEach(i=>e.it[i.p]=(e.it[i.p]||0)+1)})}catch(x){console.error(x)}
+ CU.forEach(c=>{const k=ckey(c.n);if(!k)return;const e=m[k]=m[k]||{k,n:c.n,o:0,sp:0,ow:0,ld:'',it:{},rec:null};e.rec=c;e.n=c.n});
+ return Object.values(m).sort((x,y)=>y.sp-x.sp||x.n.localeCompare(y.n))}
+function cuForm(){return '<div class="card" style="margin:8px 0;border:2px solid var(--g)"><b>'+(CE.k?'Edit customer':'New customer')+'</b>'+CF.map(([f,l,t,ph])=>{const lock=f==='n'&&CE.lock;return `<label for="cf_${f}">${l}</label><input id="cf_${f}" data-cf="${f}" type="${t}"${t==='tel'?' inputmode="tel"':''} placeholder="${ph}" autocomplete="off" value="${esc(CD[f]||'')}"${lock?' disabled':''}>`}).join('')+(CE.lock?'<small style="display:block;color:var(--mut);margin-top:6px">The name is linked to this customer\'s orders, so it cannot be changed here.</small>':'')+'<div class="row" style="margin-top:12px"><button class="btn" id="cfsv" style="margin-top:0">Save customer</button><button class="ghost" id="cfcn">Cancel</button></div></div>'}
+function cuCard(e){const c=e.rec||{};
+ if(CE&&CE.k===e.k)return cuForm();
+ const fav=(Object.entries(e.it).sort((x,y)=>y[1]-x[1])[0]||['your usual items'])[0],hasNum=c.ph||c.wa;
+ const ct=[c.ph?'📞 '+esc(c.ph):'',c.wa?'💬 '+esc(c.wa):'',c.em?'✉️ '+esc(c.em):'',c.ad?'📍 '+esc(c.ad):''].filter(Boolean);
+ const hay=[e.n,c.ph,c.wa,c.em,c.ad,c.nt].join(' ').toLowerCase();
+ return `<div class="card" style="margin:8px 0" data-s="${esc(hay)}"><b>${esc(e.n)}</b>`+
+ (e.o?`<small style="display:block;color:var(--mut)">${e.o} order${e.o>1?'s':''} • spent ${N(e.sp)} • last ${fd(e.ld)}</small><small style="display:block;color:var(--mut)">Usually buys: ${esc(fav)}${e.ow>0?' • <span class="owe">owes '+N(e.ow)+'</span>':''}</small>`:'<small style="display:block;color:var(--mut)">No purchase yet</small>')+
+ (ct.length?ct.map(x=>`<small style="display:block;margin-top:4px">${x}</small>`).join(''):'<small style="display:block;margin-top:4px;color:var(--mut)">No contact details yet</small>')+
+ (c.nt?`<small style="display:block;margin-top:4px;color:var(--mut)">📝 ${esc(c.nt)}</small>`:'')+
+ `<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="ghost" data-go="wa" data-k="${esc(e.k)}">WhatsApp</button>`+(hasNum?`<button class="ghost" data-go="tel" data-k="${esc(e.k)}">Call</button><button class="ghost" data-go="sms" data-k="${esc(e.k)}">SMS</button>`:'')+(c.em?`<button class="ghost" data-go="em" data-k="${esc(e.k)}">Email</button>`:'')+`</div>`+
+ `<div class="row" style="margin-top:8px"><button class="ghost" data-ce="${esc(e.k)}">${e.rec?'Edit details':'Add details'}</button>`+(e.rec?`<button class="ghost" data-cdel="${esc(e.k)}">Delete</button>`:'')+`</div></div>`}
+function cuHtml(){const all=cuData(),q=CQ.toLowerCase();
+ return `<div class="row"><button class="btn" id="cadd" style="margin-top:0">➕ Add customer</button></div>`+
+ `<input id="cq" placeholder="🔍 Search name, phone, email or address" value="${esc(CQ)}" style="margin-top:10px" aria-label="Search customers">`+
+ `<label for="cmsg">Message to send (optional)</label><textarea id="cmsg" rows="2" placeholder="Leave empty for an automatic message. Type {name} to insert the customer's name." style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit">${esc(CM)}</textarea>`+
+ `<p id="cqn" style="margin:10px 0 0;color:var(--mut)">${all.length} customer${all.length==1?'':'s'}</p><div id="cul">`+
+ (CE&&CE.k===''?cuForm():'')+
+ (all.length?all.map(cuCard).join(''):(CE?'':'<div class="empty">No customers yet. Tap Add customer, or type a name on a sale.</div>'))+'</div>'}
+function cuFilter(){const q=CQ.trim().toLowerCase();let n=0;document.querySelectorAll('#cul [data-s]').forEach(el=>{const ok=!q||el.dataset.s.includes(q);el.style.display=ok?'':'none';if(ok)n++});const t=$('#cqn');if(t)t.textContent=q?n+' found':document.querySelectorAll('#cul [data-s]').length+' customer'+(document.querySelectorAll('#cul [data-s]').length==1?'':'s')}
+function cuMsg(e){const fav=(Object.entries(e.it).sort((x,y)=>y[1]-x[1])[0]||['your usual items'])[0];
+ if(CM.trim())return CM.replace(/\{name\}/gi,e.n);
+ if(e.ow>0)return `Hello ${e.n}, a friendly reminder from ${BZ.n}: you currently owe ${N(e.ow)}.`+(BZ.nu?`\nPay to: ${[BZ.bk,BZ.an,BZ.nu].filter(Boolean).join(', ')}`:'')+'\nThank you!';
+ if(e.o)return `Hello ${e.n}, ${fav} is available at ${BZ.n}. Would you like to order?`;
+ return `Hello ${e.n}, this is ${BZ.n}. What can we get for you today?`}
 /* ---- Insights screen ---- */
 const row=(a,b,c)=>`<div class="sale"><div><b>${a}</b>${b?`<small>${b}</small>`:''}</div>${c?`<div class="amt">${c}</div>`:''}</div>`;
 const det=(t,h,o)=>`<details class="card"${o?' open':''}><summary style="font-weight:700;font-size:17px;cursor:pointer">${t}</summary><div style="margin-top:10px">${h}</div></details>`;
@@ -994,10 +1028,7 @@ function insR(){if(!$('#ins'))return;const t=today();let lo=[],rp=[],ex=[],att,p
   `<b style="display:block;margin-top:14px">Slow movers (${slow.length})</b>`+(slow.length?slow.map(([p,v,d])=>row(esc(vlab(p,v)),d?'Last sold '+fd(d):'Never sold',v.st+' in stock'+(v.cp!=null?' ('+N(v.st*v.cp)+')':''))).join(''):'<div class="empty">Everything in stock has sold recently.</div>')+
   `<b style="display:block;margin-top:14px">Sales by week</b>`+wk.map(w=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px"><span style="width:44px">${w.l}</span><div style="background:var(--g);height:12px;border-radius:3px;width:${Math.max(1,Math.round(w.rev/wm*60))}%"></div><span>${N(w.rev)}</span></div>`).join(''));}catch(e){trd=bad('📈 Best sellers and trends',e)}
  /* customers */
- try{
- const cm={};S.forEach(s=>{const n=(s.c||'').trim();if(!n)return;const k=n.toLowerCase(),e=cm[k]=cm[k]||{n,o:0,sp:0,ow:0,ld:'',it:{}};e.o++;e.sp+=s.t;e.ow+=s.t-s.pd;if(s.d>e.ld)e.ld=s.d;s.items.forEach(i=>e.it[i.p]=(e.it[i.p]||0)+1)});
- const cs=Object.values(cm).sort((x,y)=>y.sp-x.sp).slice(0,30);
- cus=det('👥 Customers',cs.length?cs.map(e=>{const c=CU.find(x=>x.n.toLowerCase()===e.n.toLowerCase()),fav=(Object.entries(e.it).sort((x,y)=>y[1]-x[1])[0]||['your usual items'])[0],low=lo.length?'':'';return `<div class="card" style="margin:8px 0"><b>${esc(e.n)}</b><small style="display:block;color:var(--mut)">${e.o} order${e.o>1?'s':''} • spent ${N(e.sp)} • last ${fd(e.ld)}</small><small style="display:block;color:var(--mut)">Usually buys: ${esc(fav)}${e.ow>0?' • <span class="owe">owes '+N(e.ow)+'</span>':''}</small><div class="row" style="margin-top:6px"><input data-cp="${esc(e.n)}" type="tel" placeholder="Phone number" value="${esc(c?c.ph:'')}" aria-label="Phone for ${esc(e.n)}"><a class="ghost lk" target="_blank" rel="noopener" href="${wa('Hello '+e.n+', '+fav+' is available at '+BZ.n+'. Would you like to order?',c&&c.ph)}">WhatsApp</a></div></div>`}).join(''):'<div class="empty">Customers appear here once you type a name on a sale.</div>');}catch(e){cus=bad('👥 Customers',e)}
+ try{cus=det('👥 Customers ('+cuData().length+')',cuHtml())}catch(e){cus=bad('👥 Customers',e)}
  /* cash check */
  try{
  const zl=ZC.slice().sort((x,y)=>y.id-x.id).slice(0,10);
@@ -1010,15 +1041,14 @@ function insR(){if(!$('#ins'))return;const t=today();let lo=[],rp=[],ex=[],att,p
  try{
  rep=det('📄 Monthly report',`<label for="rmo">Month</label><input id="rmo" type="month" value="${t.slice(0,7)}"><div class="row" style="margin-top:10px"><button class="btn" id="rpdf">Download PDF</button><button id="rxl" class="ghost">Download Excel</button></div>`);}catch(e){rep=bad('📄 Monthly report',e)}
  const keep=[...document.querySelectorAll('#ins details')].map(d=>d.open);
- $('#ins').innerHTML=att+pur+trd+cus+csh+act+rep;document.querySelectorAll('#ins details').forEach((d,i)=>{if(keep[i]!==undefined)d.open=keep[i]});uLines();uTot();zEx()}
+ $('#ins').innerHTML=att+pur+trd+cus+csh+act+rep;document.querySelectorAll('#ins details').forEach((d,i)=>{if(keep[i]!==undefined)d.open=keep[i]});uLines();uTot();zEx();cuFilter()}
 function zEx(){if(!$('#zex'))return;const d=$('#zdt').value;let rc=0,sp=0;S.forEach(s=>(s.pay||[]).forEach(p=>{if(p.d===d&&(p.m||'cash')==='cash')rc+=p.a}));X.forEach(x=>{if(x.d===d&&x.src==='cash')sp+=x.a});
 const o=$('#zop');if(o.dataset.u!=='1'){const pv=ZC.filter(z=>z.d<d).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.id-a.id)[0];o.value=pv?pv.ct:''}
 const op=+o.value||0,ex=r2(op+rc-sp),z=$('#zex');z.dataset.m=r2(rc-sp);z.dataset.v=ex;
 z.innerHTML='Cash received: <b>'+N(rc)+'</b><br>Cash spent: <b>'+N(sp)+'</b><br>Expected in the box: <b>'+N(ex)+'</b> (start + received − spent)'}
 $('#ins').addEventListener('change',e=>{const i=e.target,id=i.id;
  if(i.dataset.f){const l=PBL[+i.dataset.i];l[i.dataset.f]=i.value;if(i.dataset.f==='p'){l.s='0';uLines()}uTot();return}if(id==='zdt'){$('#zop').dataset.u='';zEx()}if(id==='zop'){i.dataset.u='1';zEx()}
- if(['slo','smg','sex','ssd'].includes(id)){IS[{slo:'lo',smg:'mg',sex:'ex',ssd:'sd'}[id]]=Math.max(0,+i.value||0);ls('jgv_ins',IS);insR()}
- if(i.dataset.cp!=null){let c=CU.find(x=>x.n.toLowerCase()===i.dataset.cp.toLowerCase());if(!c)CU.push(c={id:Date.now(),d:today(),n:i.dataset.cp,ph:''});c.ph=i.value.trim();sv('jgv_cust',CU);toast('Phone saved');insR()}});
+ if(['slo','smg','sex','ssd'].includes(id)){IS[{slo:'lo',smg:'mg',sex:'ex',ssd:'sd'}[id]]=Math.max(0,+i.value||0);ls('jgv_ins',IS);insR()}});
 $('#ins').addEventListener('input',e=>{const i=e.target;if(i.dataset.f&&i.dataset.f!=='p'&&i.dataset.f!=='s'){PBL[+i.dataset.i][i.dataset.f]=i.value;uTot()}});
 $('#ins').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.id==='uadd'){PBL.push({p:'0',s:'0',q:'',c:'',ex:''});return uLines()}
@@ -1033,6 +1063,27 @@ $('#ins').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   toast(ok.length+' item'+(ok.length>1?'s':'')+' saved'+(src?' and recorded as one expense of '+N(r2(tot)):'')+(warn.length?'. Low margin: '+warn.join(', '):''));return insR()}
  if(b.id==='zsv'){const ct=$('#zct').value;if(ct==='')return toast('Enter the cash you counted');const op=+$('#zop').value||0,ex=r2(op+(+$('#zex').dataset.m||0));ZC.push({id:Date.now(),d:$('#zdt').value||today(),op,ex,ct:+ct,df:r2(+ct-ex),n:$('#znt').value.trim(),w:me()});sv('jgv_cash',ZC);toast('Saved');return insR()}
  if(b.id==='rpdf')return repPdf($('#rmo').value);if(b.id==='rxl')return repXlsx($('#rmo').value)});
+
+$('#ins').addEventListener('input',e=>{const i=e.target;
+ if(i.dataset.cf!=null)CD[i.dataset.cf]=i.value;
+ if(i.id==='cq'){CQ=i.value;cuFilter()}
+ if(i.id==='cmsg')CM=i.value});
+$('#ins').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id==='cadd'){CE={k:'',lock:false};CD={};return insR()}
+ if(b.id==='cfcn'){CE=null;CD={};return insR()}
+ if(d.ce!=null){const x=cuData().find(y=>y.k===d.ce);if(!x)return;const c=x.rec||{};CE={k:x.k,lock:x.o>0};CD={n:x.n,ph:c.ph||'',wa:c.wa||'',em:c.em||'',ad:c.ad||'',nt:c.nt||''};return insR()}
+ if(b.id==='cfsv'){const n=(CD.n||'').trim();if(!n)return toast('Enter the customer name');
+  const em=(CD.em||'').trim();if(em&&!/^\S+@\S+\.\S+$/.test(em))return toast('That email does not look right');
+  const k=ckey(n);if(k!==CE.k&&CU.some(x=>ckey(x.n)===k))return toast('This customer is already saved. Find them in the list and tap Edit details');
+  let c=CE.k?CU.find(x=>ckey(x.n)===CE.k):null;if(!c){c={id:Date.now(),d:today()};CU.push(c)}
+  c.n=n;c.ph=(CD.ph||'').trim();c.wa=(CD.wa||'').trim();c.em=em;c.ad=(CD.ad||'').trim();c.nt=(CD.nt||'').trim();
+  sv('jgv_cust',CU);CE=null;CD={};toast('Customer saved');return insR()}
+ if(d.cdel!=null){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Tap again to delete';return}CU=CU.filter(x=>ckey(x.n)!==d.cdel);sv('jgv_cust',CU);toast('Customer deleted (their orders stay)');return insR()}
+ if(d.go){const x=cuData().find(y=>y.k===d.k);if(!x)return;const c=x.rec||{},msg=cuMsg(x),num=(c.ph||c.wa||'').replace(/[^\d+]/g,'');
+  if(d.go==='wa')return void window.open(wa(msg,c.wa||c.ph),'_blank','noopener');
+  if(d.go==='tel')return void(location.href='tel:'+num);
+  if(d.go==='sms')return void(location.href='sms:'+num+'?body='+encodeURIComponent(msg));
+  if(d.go==='em')return void(location.href='mailto:'+c.em+'?subject='+encodeURIComponent(BZ.n)+'&body='+encodeURIComponent(msg))}});
 
 /* ---- monthly report data ---- */
 const isSt=x=>/^stock purchase$/i.test((x.cat||'').trim());
