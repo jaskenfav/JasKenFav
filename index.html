@@ -317,8 +317,10 @@ function dl(){$('#dlab').textContent=fd($('#date').value||today())}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)}
 const find=(n,l)=>{const p=P.find(p=>p.n===n);return p&&p.v.find(v=>v.l===l)};
 const vr=()=>{const p=P[$('#prod').value];return p&&p.v[$('#size').value]};
-function prods(){const q=$('#psq').value.toLowerCase();$('#prod').innerHTML=P.map((p,i)=>(!q||p.n.toLowerCase().includes(q))?`<option value="${i}">${esc(p.n)}</option>`:'').join('')+'<option value="-1">➕ Other (new product)</option>';sizes()}
+function prods(){const q=$('#psq').value.toLowerCase();$('#prod').innerHTML=P.map((p,i)=>!off(p)&&(!q||p.n.toLowerCase().includes(q))?`<option value="${i}">${esc(p.n)}</option>`:'').join('')+'<option value="-1">➕ Other (new product)</option>';sizes()}
 /* Oil sizes are listed from smallest to biggest (display only; saved data keeps its order) */
+/* Discontinued for now: hidden from lists, data kept. To bring one back, delete its name here. */
+const OFF=['beans','crayfish','cray fish'],off=p=>OFF.includes(p.n.trim().toLowerCase());
 function ord(p){const a=p.v.map((v,i)=>[v,i]);if(!/oil/i.test(p.n))return a;
  const ml=v=>{const m=String(v.l).trim().match(/^([\d.]+)\s*(ml|cl|l|lt|ltr|litres?|liters?)(?![a-z])/i);if(!m)return 1e12;const u=m[2].toLowerCase();return m[1]*(u==='ml'?1:u==='cl'?10:1000)};
  return a.sort((x,y)=>ml(x[0])-ml(y[0]))}
@@ -379,7 +381,7 @@ ${a.map(s=>`<small style="display:block;color:var(--mut);margin-top:6px">${fd(s.
 $('#debtl').onclick=e=>{const dd=e.target.dataset;if(dd.ci!=null)return dcOpen(dd.ci,'i','c','debt');if(dd.cr!=null)return dcOpen(dd.cr,'r','c','debt');if(dd.di)return dcOpen(dd.di,'i','s','debt');if(dd.dr)return dcOpen(dd.dr,'r','s','debt');const k=e.target.dataset.pay;if(k==null)return;let amt=+$('#dp'+e.target.dataset.i).value;if(!(amt>0))return toast('Enter the amount paid');
 S.filter(s=>s.pd<s.t&&(s.c||'No name')===k).reverse().forEach(s=>{amt-=pay(s,amt,null,$('#dm'+e.target.dataset.i).value)});sv('jgv_sales',S);debts();toast('Payment recorded')};
 const stkQ=()=>$('#sq').value.trim().toLowerCase();
-function stock(){$('#stkl').innerHTML=P.map((p,i)=>((stkQ()&&!p.n.toLowerCase().includes(stkQ())&&!p.v.some(v=>v.l.toLowerCase().includes(stkQ())))||($('#sqo').checked&&!p.v.some(v=>v.oos||(v.st!=null&&v.st<=0))))?'':`<div class="card"><h3>${esc(p.n)}</h3><div class="row" style="margin-bottom:8px"><button class="ghost" data-ren="${i}">✏️ Rename</button><button class="ghost" data-dp="${i}" style="color:#b3261e">🗑 Delete product</button></div>`+ord(p).map(([x,j])=>(stkQ()&&!p.n.toLowerCase().includes(stkQ())&&!x.l.toLowerCase().includes(stkQ()))?'':`<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="sale" style="border:0;padding:0"><div><b>${esc(x.l)}</b> <button class="ghost" data-del="${i}-${j}" style="padding:3px 8px;font-size:12px">Remove</button></div><span class="${(x.oos||(x.st!=null&&x.st<=0))?'owe':''}" style="font-weight:700">${(x.oos||(x.st!=null&&x.st<=0))?'Out of stock':x.st==null?'Not tracked':(+x.st.toFixed(2))+' left'}</span></div>
+function stock(){$('#stkl').innerHTML=P.map((p,i)=>(off(p)||(stkQ()&&!p.n.toLowerCase().includes(stkQ())&&!p.v.some(v=>v.l.toLowerCase().includes(stkQ())))||($('#sqo').checked&&!p.v.some(v=>v.oos||(v.st!=null&&v.st<=0))))?'':`<div class="card"><h3>${esc(p.n)}</h3><div class="row" style="margin-bottom:8px"><button class="ghost" data-ren="${i}">✏️ Rename</button><button class="ghost" data-dp="${i}" style="color:#b3261e">🗑 Delete product</button></div>`+ord(p).map(([x,j])=>(stkQ()&&!p.n.toLowerCase().includes(stkQ())&&!x.l.toLowerCase().includes(stkQ()))?'':`<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="sale" style="border:0;padding:0"><div><b>${esc(x.l)}</b> <button class="ghost" data-del="${i}-${j}" style="padding:3px 8px;font-size:12px">Remove</button></div><span class="${(x.oos||(x.st!=null&&x.st<=0))?'owe':''}" style="font-weight:700">${(x.oos||(x.st!=null&&x.st<=0))?'Out of stock':x.st==null?'Not tracked':(+x.st.toFixed(2))+' left'}</span></div>
 <button class="ghost" data-oos="${i}-${j}" style="width:100%;margin-top:8px;font-weight:700;${x.oos?'border-color:var(--g);color:var(--g)':''}">${x.oos?'✅ Back in stock':'🚫 Mark out of stock'}</button>
 <div class="row" style="margin-top:6px"><div><label for="pr${i}-${j}" style="margin:0">Selling price ₦</label><input id="pr${i}-${j}" type="number" inputmode="decimal" value="${x.pr||''}" placeholder="0" data-pr="${i}-${j}"></div><div><label for="cp${i}-${j}" style="margin:0">Cost price ₦</label><input id="cp${i}-${j}" type="number" inputmode="decimal" min="0" value="${x.cp!=null?x.cp:''}" placeholder="What you paid" data-cp="${i}-${j}"></div></div>
 <small id="pf${i}-${j}" style="display:block;margin:6px 0 0;font-weight:700">${pfText(x)}</small>${x.hist&&x.hist.length?`<small style="display:block;color:var(--mut)">Bought at: ${x.hist.slice(-3).map(h=>N(h.c)+' ('+h.d.slice(8)+'/'+h.d.slice(5,7)+')').join(', ')}</small>`:''}
@@ -420,7 +422,7 @@ tl=a=>a.reduce((x,y)=>x+y[1],0);
 $('#owd').innerHTML=`<div class="stat red"><small>Owed to us</small><b>${N(tl(us))}</b>${ln(us)}</div><div class="stat red"><small>We owe</small><b>${N(tl(we))}</b>${ln(we)}</div>`}
 function rep(){const d=$('#rd').value||today(),r=S.filter(s=>s.d===d),tt=r.reduce((a,s)=>a+s.t,0),cash=S.flatMap(s=>s.pay||[]).filter(p=>p.d===d).reduce((a,p)=>a+p.a,0),bl=r.reduce((a,s)=>a+s.t-s.pd,0),ow=S.reduce((a,s)=>a+s.t-s.pd,0),m={};
 r.forEach(s=>s.items.forEach(i=>{const k=i.p+' '+i.l;m[k]=m[k]||[0,0];m[k][0]+=i.q;m[k][1]+=i.q*i.pr}));
-const out=[];P.forEach(p=>p.v.forEach(v=>{if(v.oos||(v.st!=null&&v.st<=0))out.push(p.n+' '+v.l)}));
+const out=[];P.filter(p=>!off(p)).forEach(p=>p.v.forEach(v=>{if(v.oos||(v.st!=null&&v.st<=0))out.push(p.n+' '+v.l)}));
 RT=`*JasKenFav Global Ventures*\nSales report: ${fd(d)}\n\nOrders: ${r.length}\nTotal sales: ${N(tt)}\nMoney received: ${N(cash)}\nBalance on these orders: ${N(bl)}`+(r.length?'\n\n*Items sold*\n'+Object.entries(m).map(([k,v])=>`• ${+v[0].toFixed(2)} × ${k} — ${N(v[1])}`).join('\n'):'')+`\n\nTotal owed by all customers: ${N(ow)}`+(out.length?'\nOut of stock: '+out.join(', '):'');
 $('#rp').textContent=RT;$('#wa').href='https://wa.me/?text='+encodeURIComponent(RT)}
 $('#rd').onchange=rep;
@@ -537,7 +539,7 @@ let E=null;
 const szOpts=n=>{const p=P.find(p=>p.n.toLowerCase()===String(n).trim().toLowerCase());return p?p.v.map(v=>`<option value="${esc(v.l)}">`).join(''):''};
 function edOpen(id){const s=S.find(s=>s.id==id);if(!s)return;E={id,items:s.items.map(i=>({p:i.p,l:i.l,q:i.q,pr:i.pr,cp:i.cp}))};
 ['new','rec','debt','stk','sum'].forEach(x=>$('#'+x).classList.add('hide'));$('#ed').classList.remove('hide');
-$('#edd').value=s.d;$('#edl').textContent=fd(s.d);$('#edc').value=s.c||'';{const kn=CHS.includes(s.ch);$('#edch').value=!s.ch?'':kn?s.ch:'other';$('#edco').value=s.ch&&!kn?s.ch:'';$('#edco').classList.toggle('hide',$('#edch').value!=='other')}$('#edp').value=s.pd;$('#pl').innerHTML=P.map(p=>`<option value="${esc(p.n)}">`).join('');edR();window.scrollTo(0,0)}
+$('#edd').value=s.d;$('#edl').textContent=fd(s.d);$('#edc').value=s.c||'';{const kn=CHS.includes(s.ch);$('#edch').value=!s.ch?'':kn?s.ch:'other';$('#edco').value=s.ch&&!kn?s.ch:'';$('#edco').classList.toggle('hide',$('#edch').value!=='other')}$('#edp').value=s.pd;$('#pl').innerHTML=P.filter(p=>!off(p)).map(p=>`<option value="${esc(p.n)}">`).join('');edR();window.scrollTo(0,0)}
 function edR(){$('#edi').innerHTML=E.items.map((i,k)=>`<div class="card" style="margin-top:10px;padding:10px"><b>Item ${k+1}</b><label for="ep${k}" style="margin-top:6px">Product</label><input id="ep${k}" list="pl" value="${esc(i.p)}" data-k="${k}" data-f="p" autocomplete="off"><label for="el${k}">Size</label><input id="el${k}" list="dl${k}" value="${esc(i.l)}" data-k="${k}" data-f="l" autocomplete="off"><datalist id="dl${k}">${szOpts(i.p)}</datalist>
 <div class="row"><div><label for="eq${k}">Quantity</label><input id="eq${k}" type="number" inputmode="decimal" min="0" step="any" value="${i.q}" data-k="${k}" data-f="q"></div><div><label for="er${k}">Price each (₦)</label><input id="er${k}" type="number" inputmode="decimal" min="0" step="any" value="${i.pr}" data-k="${k}" data-f="pr"></div></div>
 <label for="ec${k}">Purchase cost each (₦)</label><input id="ec${k}" type="number" inputmode="decimal" min="0" step="any" value="${i.cp!=null?i.cp:''}" placeholder="What you paid for one" data-k="${k}" data-f="cp">
@@ -739,7 +741,7 @@ const pfText=v=>(v.pr>0&&v.cp!=null)?(v.pr-v.cp>=0?`<span style="color:var(--g)"
 function openPack(pi,fj,tl,cnt,per){const p=P[pi],f=p&&p.v[fj],t=p&&p.v.find(y=>y.l===tl);if(!f||!t||f===t)return toast('Choose two different sizes');if(!(cnt>0)||!(per>0))return toast('Enter how many to open and how many each makes');
 if(f.st==null)return toast('Set the stock of '+f.l+' first');if(f.st<cnt)return toast('Only '+r2(f.st)+' '+f.l+' in stock');
 f.st=r2(f.st-cnt);t.st=r2((t.st||0)+cnt*per);delete t.oos;if(f.cp!=null&&t.cp==null){setCost(p,t,r2(f.cp/per));sv('jgv_sales',S)}f.br={to:t.l,n:per};fin('Opened '+cnt+' '+f.l+': +'+r2(cnt*per)+' '+t.l)}
-function opR(){const s=$('#obp'),cur=s.value;s.innerHTML=P.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('');if(cur&&P[cur])s.value=cur;opF(false)}
+function opR(){const s=$('#obp'),cur=s.value;s.innerHTML=P.map((p,i)=>off(p)?'':`<option value="${i}">${esc(p.n)}</option>`).join('');if(cur&&P[cur])s.value=cur;opF(false)}
 function opF(reset){const p=P[$('#obp').value];if(!p)return;const o=ord(p).map(([v,j])=>`<option value="${j}">${esc(v.l)}${v.st!=null?' ('+r2(v.st)+')':''}</option>`).join('');
 let f=reset?-1:+$('#obf').value,t=reset?-1:+$('#obt').value;$('#obf').innerHTML=o;$('#obt').innerHTML=o;
 if(!(f>=0&&f<p.v.length)){f=p.v.findIndex(v=>v.br);if(f<0)f=0}
@@ -788,7 +790,7 @@ $('#xbt').onclick=async e=>{const k=e.target.dataset.dl;if(!k)return;if(k=='all'
 $('#xpd').onchange=()=>$('#xrg').classList.toggle('hide',$('#xpd').value!=='range');
 const MU={kg:['m',1],g:['m',.001],l:['v',1],cl:['v',.01],ml:['v',.001]};
 const parseQ=l=>{const m=/^\s*(\d+(?:\.\d+)?)\s*(kg|g|l|cl|ml)\b/i.exec(l||'');if(!m)return null;const u=MU[m[2].toLowerCase()];return{d:u[0],a:+m[1]*u[1]}};
-function bcR(){const s=$('#bcp'),cur=s.value;s.innerHTML=P.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('');if(cur&&P[cur])s.value=cur;bcS(!cur)}
+function bcR(){const s=$('#bcp'),cur=s.value;s.innerHTML=P.map((p,i)=>off(p)?'':`<option value="${i}">${esc(p.n)}</option>`).join('');if(cur&&P[cur])s.value=cur;bcS(!cur)}
 function bcS(reset){const p=P[$('#bcp').value];if(!p)return;const cur=reset?-1:+$('#bcs').value;$('#bcs').innerHTML=ord(p).map(([v,j])=>`<option value="${j}">${esc(v.l)}</option>`).join('');
 let j=cur>=0&&cur<p.v.length?cur:-1;if(j<0){let ba=0;p.v.forEach((v,k)=>{const q=parseQ(v.l);if(q&&q.a>ba){ba=q.a;j=k}});if(j<0)j=Math.max(0,p.v.findIndex(v=>/carton|pack/i.test(v.l)))}
 $('#bcs').value=j;const b=p.v[j];$('#bcc2').value=b&&b.cp!=null?b.cp:'';bcT()}
@@ -882,7 +884,7 @@ const iT=i=>i.q*i.cp,iC=i=>i.q*i.sp,iD=i=>i.dm=='unit'?i.q*(i.dv||0):i.dm=='flat
 GL={bc:'Pushed into business cash',ba:'Pushed into business account',rs:'Used for restock',me:'Paid myself',ot:'Other use'},
 SG={placed:'📝 Order placed',mill:'⚙️ Milling / production',proc:'🔄 Processing',bag:'📦 Bagging',transit:'🚚 In transit',done:'✅ Delivered'},
 sgO=c=>Object.entries(SG).map(([k,l])=>`<option value="${k}"${k==c?' selected':''}>${l}</option>`).join('');
-function agPs(sel){const cur=sel!=null?sel:$('#agps').value,e=$('#agps');e.innerHTML=P.map(p=>`<option value="${esc(p.n)}">${esc(p.n)}</option>`).join('')+'<option value="__o">➕ Other (not on my list)</option>';e.value=[...e.options].some(o=>o.value===cur&&cur!=='')?cur:(cur===''&&P.length?e.options[0].value:'__o');$('#agp').classList.toggle('hide',e.value!=='__o');agUs()}
+function agPs(sel){const cur=sel!=null?sel:$('#agps').value,e=$('#agps');e.innerHTML=P.filter(p=>!off(p)).map(p=>`<option value="${esc(p.n)}">${esc(p.n)}</option>`).join('')+'<option value="__o">➕ Other (not on my list)</option>';e.value=[...e.options].some(o=>o.value===cur&&cur!=='')?cur:(cur===''&&P.length?e.options[0].value:'__o');$('#agp').classList.toggle('hide',e.value!=='__o');agUs()}
 function agUs(sel){const pr=$('#agps').value,p=P.find(x=>x.n===pr),l=[...new Set([...(p?p.v.map(v=>v.l):[]),'Piece','Job','Bag','Carton','Crate','Dozen','Roll','Kg','Litre'])],e=$('#agus'),cur=sel!=null?sel:e.value;e.innerHTML='<option value="">— Choose unit / size —</option>'+l.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')+'<option value="__o">➕ Other (type it)</option>';e.value=[...e.options].some(o=>o.value===cur)?cur:(sel!=null&&cur?'__o':'');if(e.value==='__o'&&sel)$('#agu').value=sel;$('#agu').classList.toggle('hide',e.value!=='__o')}
 $('#agus').onchange=()=>agUs();
 $('#agps').onchange=()=>agPs();
@@ -983,10 +985,10 @@ applyState=function(st){_ap(st);try{snapAll()}catch(e){}};
 snapAll();
 
 /* ---- data helpers ---- */
-function lowList(){const o=[];P.forEach(p=>p.v.forEach(v=>{if(v.oos||(v.st!=null&&v.st<=IS.lo))o.push([p,v])}));return o}
+function lowList(){const o=[];P.filter(p=>!off(p)).forEach(p=>p.v.forEach(v=>{if(v.oos||(v.st!=null&&v.st<=IS.lo))o.push([p,v])}));return o}
 function sugPrice(v){return Math.ceil(v.cp/(1-IS.mg/100)/10)*10}
-function repList(){const o=[];P.forEach(p=>p.v.forEach(v=>{if(v.pr>0&&v.cp!=null&&(v.pr-v.cp)/v.pr*100<IS.mg)o.push([p,v])}));return o}
-function expList(){const lim=addDays(IS.ex),o=[];P.forEach(p=>p.v.forEach(v=>{if(v.ex&&v.ex<=lim&&(v.st==null||v.st>0))o.push([p,v])}));return o.sort((a,b)=>a[1].ex>b[1].ex?1:-1)}
+function repList(){const o=[];P.filter(p=>!off(p)).forEach(p=>p.v.forEach(v=>{if(v.pr>0&&v.cp!=null&&(v.pr-v.cp)/v.pr*100<IS.mg)o.push([p,v])}));return o}
+function expList(){const lim=addDays(IS.ex),o=[];P.filter(p=>!off(p)).forEach(p=>p.v.forEach(v=>{if(v.ex&&v.ex<=lim&&(v.st==null||v.st>0))o.push([p,v])}));return o.sort((a,b)=>a[1].ex>b[1].ex?1:-1)}
 function sales(a,b){return S.filter(s=>s.d>=a&&s.d<=b)}
 function agg(a,b){const m={};sales(a,b).forEach(s=>s.items.forEach(i=>{const k=i.p+' '+i.l,e=m[k]=m[k]||{k,q:0,r:0,pf:0};e.q+=i.q;e.r+=i.q*i.pr;const l=lineProfit(i);if(l!=null)e.pf+=l}));return Object.values(m)}
 function lastSold(p,l){let d='';S.forEach(s=>s.items.forEach(i=>{if(i.p===p&&i.l===l&&s.d>d)d=s.d}));return d}
@@ -1025,7 +1027,7 @@ function cuMsg(e){const fav=(Object.entries(e.it).sort((x,y)=>y[1]-x[1])[0]||['y
 const row=(a,b,c)=>`<div class="sale"><div><b>${a}</b>${b?`<small>${b}</small>`:''}</div>${c?`<div class="amt">${c}</div>`:''}</div>`;
 const det=(t,h,o)=>`<details class="card"${o?' open':''}><summary style="font-weight:700;font-size:17px;cursor:pointer">${t}</summary><div style="margin-top:10px">${h}</div></details>`;
 let PBL=[{p:'0',s:'0',q:'',c:'',ex:''}];
-function uLines(){const e=$('#ulines');if(!e)return;e.innerHTML=PBL.map((l,i)=>{if(!P[l.p])l.p='0';const pr=P[l.p];if(pr&&!pr.v[l.s])l.s='0';return `<div class="card" style="margin:8px 0"><label for="up${i}">Product</label><select id="up${i}" data-i="${i}" data-f="p">${P.map((x,k)=>`<option value="${k}"${k==l.p?' selected':''}>${esc(x.n)}</option>`).join('')}</select><label for="us${i}">Size</label><select id="us${i}" data-i="${i}" data-f="s">${(pr?pr.v:[]).map((v,k)=>`<option value="${k}"${k==l.s?' selected':''}>${esc(v.l)}</option>`).join('')}</select><div class="row"><div><label for="uq${i}">Quantity bought</label><input id="uq${i}" data-i="${i}" data-f="q" type="number" inputmode="decimal" value="${esc(l.q)}"></div><div><label for="uc${i}">Cost each ₦</label><input id="uc${i}" data-i="${i}" data-f="c" type="number" inputmode="decimal" value="${esc(l.c)}"></div></div><label for="ue${i}">Expiry (optional)</label><input id="ue${i}" data-i="${i}" data-f="ex" type="date" value="${esc(l.ex)}">${PBL.length>1?`<button class="ghost" data-ur="${i}" style="margin-top:8px">Remove this item</button>`:''}</div>`}).join('')}
+function uLines(){const e=$('#ulines');if(!e)return;e.innerHTML=PBL.map((l,i)=>{if(!P[l.p])l.p='0';const pr=P[l.p];if(pr&&!pr.v[l.s])l.s='0';return `<div class="card" style="margin:8px 0"><label for="up${i}">Product</label><select id="up${i}" data-i="${i}" data-f="p">${P.map((x,k)=>off(x)?'':`<option value="${k}"${k==l.p?' selected':''}>${esc(x.n)}</option>`).join('')}</select><label for="us${i}">Size</label><select id="us${i}" data-i="${i}" data-f="s">${(pr?pr.v:[]).map((v,k)=>`<option value="${k}"${k==l.s?' selected':''}>${esc(v.l)}</option>`).join('')}</select><div class="row"><div><label for="uq${i}">Quantity bought</label><input id="uq${i}" data-i="${i}" data-f="q" type="number" inputmode="decimal" value="${esc(l.q)}"></div><div><label for="uc${i}">Cost each ₦</label><input id="uc${i}" data-i="${i}" data-f="c" type="number" inputmode="decimal" value="${esc(l.c)}"></div></div><label for="ue${i}">Expiry (optional)</label><input id="ue${i}" data-i="${i}" data-f="ex" type="date" value="${esc(l.ex)}">${PBL.length>1?`<button class="ghost" data-ur="${i}" style="margin-top:8px">Remove this item</button>`:''}</div>`}).join('')}
 function uTot(){const e=$('#utot');if(!e)return;let t=0,n=0;PBL.forEach(l=>{if(+l.q>0&&+l.c>0){t+=l.q*l.c;n++}});e.innerHTML=n?'Total for '+n+' item'+(n>1?'s':'')+': <b>'+N(r2(t))+'</b>':''}
 function insR(){if(!$('#ins'))return;const t=today();let lo=[],rp=[],ex=[],att,pur,trd,cus,csh,act,rep;const bad=(n,e)=>{console.error(n,e);return det(n,'<div class="empty">This section could not load ('+esc(e.message)+').</div>')};try{lo=lowList();rp=repList();ex=expList()}catch(e){console.error(e)}
  try{att=det('⚠️ Needs attention',
@@ -1043,7 +1045,7 @@ function insR(){if(!$('#ins'))return;const t=today();let lo=[],rp=[],ex=[],att,p
  /* trends */
  try{
  const a=agg(ago(IS.sd-1),t).sort((x,y)=>y.r-x.r),top=a.slice(0,8),mx=Math.max(1,...top.map(x=>x.r)),slow=[];
- P.forEach(p=>p.v.forEach(v=>{if(v.st>0){const d=lastSold(p.n,v.l);if(!d||d<ago(IS.sd))slow.push([p,v,d])}}));
+ P.filter(p=>!off(p)).forEach(p=>p.v.forEach(v=>{if(v.st>0){const d=lastSold(p.n,v.l);if(!d||d<ago(IS.sd))slow.push([p,v,d])}}));
  const wk=[];for(let k=7;k>=0;k--){const r=sales(ago(7*k+6),ago(7*k)),rev=r.reduce((s,x)=>s+x.t,0),pf=r.reduce((s,x)=>s+x.items.reduce((u,i)=>u+(lineProfit(i)||0),0),0);wk.push({l:ago(7*k+6).slice(5),rev,pf})}
  const wm=Math.max(1,...wk.map(w=>w.rev));
  trd=det('📈 Best sellers and trends',`<b>Best sellers (last ${IS.sd} days)</b>`+(top.length?top.map(x=>`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${esc(x.k)}</span><b>${N(x.r)}</b></div><div style="background:var(--g);height:6px;border-radius:3px;width:${Math.round(x.r/mx*100)}%"></div><small style="color:var(--mut)">${+x.q.toFixed(2)} sold • profit ${N(x.pf)}</small></div>`).join(''):'<div class="empty">No sales in this period.</div>')+
