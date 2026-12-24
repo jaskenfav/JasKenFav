@@ -206,17 +206,17 @@ h3{margin:0 0 6px;font:700 17px Georgia,serif}.empty{color:var(--mut);padding:18
 <button class="btn" id="eds">Save changes</button><button class="ghost" id="edx" style="width:100%;margin-top:10px">Cancel</button></div><datalist id="pl"></datalist></section>
 <section id="debt" class="hide"><div id="debtl"></div></section>
 <section id="ops" class="hide"><style>body.staff nav [data-t=ops]{display:none}</style>
-<div class="card"><label for="oty" style="margin-top:0">What do you want to record?</label><select id="oty"><option value="dmg">Damaged / wasted stock</option><option value="ret">Customer return / refund</option><option value="quo">Quotation</option><option value="po">Purchase order</option><option value="wb">Waybill</option></select>
-<label for="od">Date</label><input id="od" type="date">
-<div id="owho"><label for="on" id="onl">Name</label><input id="on"><label for="oph">Phone (optional)</label><input id="oph" type="tel"></div>
-<label for="ont" id="ontl">Note</label><input id="ont">
-<label for="opr">Product</label><select id="opr"></select>
-<div class="row"><div><label for="osz">Size</label><select id="osz"></select></div><div><label for="oq">Quantity</label><input id="oq" type="number" min="0" step="any"></div></div>
-<div id="opw"><label for="opx">Price each ₦</label><input id="opx" type="number" min="0" step="any"></div>
-<button class="ghost" id="oadd" style="width:100%;margin-top:8px">➕ Add item</button><div id="oit"></div>
-<div id="orf"><label for="oamt">Refund amount ₦ (0 if none)</label><input id="oamt" type="number" min="0" step="any"><label for="osrc">Refund paid from</label><select id="osrc"><option value="acct">Account</option><option value="cash">Cash</option></select>
-<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="obk" checked style="width:auto">Goods are fine, put back in stock</label></div>
-<button class="btn" id="osv">Save</button></div><div id="olist"></div></section>
+<div class="card"><label for="k_oty" style="margin-top:0">What do you want to record?</label><select id="k_oty"><option value="dmg">Damaged / wasted stock</option><option value="ret">Customer return / refund</option><option value="quo">Quotation</option><option value="po">Purchase order</option><option value="wb">Waybill</option></select>
+<label for="k_od">Date</label><input id="k_od" type="date">
+<div id="k_owho"><label for="k_on" id="k_onl">Name</label><input id="k_on"><label for="k_oph">Phone (optional)</label><input id="k_oph" type="tel"></div>
+<label for="k_ont" id="k_ontl">Note</label><input id="k_ont">
+<label for="k_opr">Product</label><select id="k_opr"></select>
+<div class="row"><div><label for="k_osz">Size</label><select id="k_osz"></select></div><div><label for="k_oq">Quantity</label><input id="k_oq" type="number" min="0" step="any"></div></div>
+<div id="k_opw"><label for="k_opx">Price each ₦</label><input id="k_opx" type="number" min="0" step="any"></div>
+<button class="ghost" id="k_oadd" style="width:100%;margin-top:8px">➕ Add item</button><div id="k_oit"></div>
+<div id="k_orf"><label for="k_oamt">Refund amount ₦ (0 if none)</label><input id="k_oamt" type="number" min="0" step="any"><label for="k_osrc">Refund paid from</label><select id="k_osrc"><option value="acct">Account</option><option value="cash">Cash</option></select>
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="k_obk" checked style="width:auto">Goods are fine, put back in stock</label></div>
+<div id="k_obar"><button class="btn" data-wa="1" style="margin-top:10px">📲 Send on WhatsApp</button><div class="row" style="margin-top:8px"><button class="ghost" data-dn="1">⬇ Download PNG</button><button class="ghost" data-pr="1">🖨️ Print PNG</button></div><button class="ghost" data-pv="1" style="width:100%;margin-top:8px">👁️ Preview</button></div><button class="btn" id="k_osv">Save</button></div><div id="k_olist"></div></section>
 <section id="stk" class="hide"><p style="color:var(--mut);font-size:14px;margin:12px 0 0">Each product has sizes (for example 50kg bag, 10kg bag). Every size has its own price and stock. Type a number under "In stock" to correct it any time, or use "Add more" when new stock arrives. Leave it empty to stop tracking a size.</p>
 <input id="sq" placeholder="🔍 Search product, brand or size (e.g. Gino, 10kg)" style="margin-top:12px;margin-bottom:4px" aria-label="Search stock">
 <label style="display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--ink)"><input type="checkbox" id="sqo" style="width:auto"> Show only out of stock</label>
@@ -1328,38 +1328,46 @@ if(d.fd){if(el.dataset.c!=='1'){el.dataset.c='1';el.textContent='Tap again to de
 function csR(){const e=$('#cst');if(!e)return;try{e.innerHTML='<div class="card"><h3>👥 Customers</h3>'+cuHtml()+'</div>'}catch(x){console.error(x);e.innerHTML='<div class="card empty">Customers could not load.</div>'}cuFilter()}
 </script>
 <script>
-(()=>{let items=[];
+(()=>{let items=[],did=Date.now();
 const T={dmg:'Damaged / wasted stock',ret:'Customer return',quo:'Quotation',po:'Purchase order',wb:'Waybill'};
-const q=id=>$('#'+id),ty=()=>q('oty').value,priced=t=>t!=='dmg'&&t!=='wb';
+const q=id=>$('#'+id),ty=()=>q('k_oty').value,priced=t=>t!=='dmg'&&t!=='wb';
 const size=i=>{const p=P.find(p=>p.n===i.p);return p&&p.v.find(v=>v.l===i.l)};
 const total=o=>o.it.reduce((a,i)=>a+i.q*i.pr,0);
-function form(){const t=ty();q('owho').classList.toggle('hide',t==='dmg');q('orf').classList.toggle('hide',t!=='ret');q('opw').classList.toggle('hide',!priced(t));
-q('onl').textContent=t==='po'?'Supplier name':'Customer name';q('ontl').textContent={dmg:'Reason (broken, spilled, weevils, expired)',ret:'Reason for return',quo:'Note (e.g. valid for 3 days)',po:'Note (e.g. delivery date)',wb:'Delivery address, driver name and phone'}[t];fill()}
-function fill(){const cur=q('opr').value;q('opr').innerHTML=P.map((p,i)=>off(p)?'':`<option value="${i}">${esc(p.n)}</option>`).join('');if(cur&&P[cur])q('opr').value=cur;sz2()}
-function sz2(){const p=P[q('opr').value];q('osz').innerHTML=p?p.v.map((v,j)=>`<option value="${j}">${esc(v.l)}${v.st!=null?' ('+v.st+' in stock)':''}</option>`).join(''):'';price()}
-function price(){const p=P[q('opr').value],v=p&&p.v[q('osz').value];q('opx').value=v?(ty()==='po'?(v.cp??''):(v.pr||'')):''}
-function lines(){q('oit').innerHTML=items.map((i,k)=>`<div class="sale"><span>${i.q} × ${esc(i.p)} ${esc(i.l)}${priced(ty())?' @ '+N(i.pr):''}</span><button class="ghost" data-k="${k}">✕</button></div>`).join('')}
-function add(){const p=P[q('opr').value],v=p&&p.v[q('osz').value],n=+q('oq').value;if(!v||!(n>0))return toast('Choose a size and enter quantity');items.push({p:p.n,l:v.l,q:n,pr:+q('opx').value||0});q('oq').value='';lines()}
+function form(){const t=ty();q('k_owho').classList.toggle('hide',t==='dmg');q('k_orf').classList.toggle('hide',t!=='ret');q('k_opw').classList.toggle('hide',!priced(t));
+q('k_obar').classList.toggle('hide',!['quo','po','wb'].includes(t));q('k_onl').textContent=t==='po'?'Supplier name':'Customer name';q('k_ontl').textContent={dmg:'Reason (broken, spilled, weevils, expired)',ret:'Reason for return',quo:'Note (e.g. valid for 3 days)',po:'Note (e.g. delivery date)',wb:'Delivery address, driver name and phone'}[t];fill()}
+function fill(){const cur=q('k_opr').value;q('k_opr').innerHTML=P.map((p,i)=>off(p)?'':`<option value="${i}">${esc(p.n)}</option>`).join('');if(cur&&P[cur])q('k_opr').value=cur;sz2()}
+function sz2(){const p=P[q('k_opr').value];q('k_osz').innerHTML=p?p.v.map((v,j)=>`<option value="${j}">${esc(v.l)}${v.st!=null?' ('+v.st+' in stock)':''}</option>`).join(''):'';price()}
+function price(){const p=P[q('k_opr').value],v=p&&p.v[q('k_osz').value];q('k_opx').value=v?(ty()==='po'?(v.cp??''):(v.pr||'')):''}
+function lines(){q('k_oit').innerHTML=items.map((i,k)=>`<div class="sale"><span>${i.q} × ${esc(i.p)} ${esc(i.l)}${priced(ty())?' @ '+N(i.pr):''}</span><button class="ghost" data-k="${k}">✕</button></div>`).join('')}
+function add(){const p=P[q('k_opr').value],v=p&&p.v[q('k_osz').value],n=+q('k_oq').value;if(!v||!(n>0))return toast('Choose a size and enter quantity');items.push({p:p.n,l:v.l,q:n,pr:+q('k_opx').value||0});q('k_oq').value='';lines()}
 function move(o,dir){o.it.forEach(i=>{const v=size(i);if(v&&i.sk){v.st=Math.round((v.st+dir*i.q)*100)/100;if(v.st>0)delete v.oos}})}
-function save(){const t=ty(),who=q('on').value.trim();if(!items.length)return toast('Tap Add item first');if(t!=='dmg'&&!who)return toast('Enter the name');
-const o={id:Date.now(),d:q('od').value||today(),ty:t,who:t==='dmg'?'':who,ph:q('oph').value.trim(),note:q('ont').value.trim(),it:items};
-const back=t==='ret'&&q('obk').checked;
+function save(){const t=ty(),who=q('k_on').value.trim();if(!items.length)return toast('Tap Add item first');if(t!=='dmg'&&!who)return toast('Enter the name');
+const o={id:did,d:q('k_od').value||today(),ty:t,who:t==='dmg'?'':who,ph:q('k_oph').value.trim(),note:q('k_ont').value.trim(),it:items};
+const back=t==='ret'&&q('k_obk').checked;
 if(t==='dmg'){const need={};for(const i of items){const v=size(i),k=i.p+' '+i.l;need[k]=(need[k]||0)+i.q;if(v&&v.st!=null&&need[k]>v.st)return toast('Only '+v.st+' '+k+' in stock')}}
 if(t==='dmg'||back){items.forEach(i=>{const v=size(i);i.sk=!!v&&v.st!=null;if(t==='dmg')i.cost=v&&v.cp!=null?v.cp*i.q:0});o.dir=t==='dmg'?-1:1;move(o,o.dir);sv('jgv_prods',P)}
-const amt=t==='ret'?+q('oamt').value||0:0;
-if(amt>0){o.amt=amt;X.push({id:o.id,d:o.d,cat:'Customer refund',n:who+(o.note?': '+o.note:''),a:amt,src:q('osrc').value});sv('jgv_exp',X)}
-OP.push(o);sv('jgv_ops',OP);items=[];['on','oph','ont','oq','oamt'].forEach(i=>q(i).value='');lines();fill();list2();stock();expR();mnyR();summ();toast('Saved')}
+const amt=t==='ret'?+q('k_oamt').value||0:0;
+if(amt>0){o.amt=amt;X.push({id:o.id,d:o.d,cat:'Customer refund',n:who+(o.note?': '+o.note:''),a:amt,src:q('k_osrc').value});sv('jgv_exp',X)}
+OP.push(o);sv('jgv_ops',OP);items=[];did=Date.now();['k_on','k_oph','k_ont','k_oq','k_oamt'].forEach(i=>q(i).value='');lines();fill();list2();stock();expR();mnyR();summ();toast('Saved');if(['quo','po','wb'].includes(t))q('k_olist').querySelector('.card').scrollIntoView({behavior:'smooth'})}
 function text(o){return `*JasKenFav Global Ventures*\n${T[o.ty].toUpperCase()} ${o.ty.toUpperCase()}-${String(o.id).slice(-6)}\nDate: ${fd(o.d)}\n${o.ty==='po'?'Supplier':'Customer'}: ${o.who}${o.ph?' ('+o.ph+')':''}\n\n`+o.it.map(i=>`${i.q} × ${i.p} ${i.l}`+(priced(o.ty)?` @ ${N(i.pr)} = ${N(i.q*i.pr)}`:'')).join('\n')+(priced(o.ty)?`\n\nTOTAL: ${N(total(o))}`:'')+(o.note?`\n${o.ty==='wb'?'Deliver to: ':'Note: '}${o.note}`:'')+(o.ty==='wb'?'\n\nReceived in good condition by: ______________\nSignature/Date: ______________':'')+'\n\n+234 810 137 4204\n8 Imo Avenue Extension, Aba'}
+function png(o,W){const k=W/720<.7?1.5:1,f=Math.round(W/720*22*k),p=Math.round(W/30),cv=document.createElement('canvas'),c=cv.getContext('2d');
+const font=()=>f+'px Arial';c.font=font();const L=[];text(o).replace(/\*/g,'').split('\n').forEach(t=>{let l='';t.split(' ').forEach(w=>{const n=l?l+' '+w:w;if(l&&c.measureText(n).width>W-2*p){L.push(l);l=w}else l=n});L.push(l)});
+cv.width=W;cv.height=Math.ceil(p*2+L.length*f*1.45);c.fillStyle='#fff';c.fillRect(0,0,W,cv.height);c.textBaseline='top';
+L.forEach((t,i)=>{c.font=(i<2||t.startsWith('TOTAL')?'bold ':'')+font();c.fillStyle=i<2?'#0b3d23':'#000';c.fillText(t,p,p+i*f*1.45)});return cv.toDataURL('image/png')}
 function list2(){const a=OP.slice().sort((x,y)=>y.id-x.id),m=today().slice(0,7),loss=a.filter(o=>o.ty==='dmg'&&o.d.startsWith(m)).reduce((s,o)=>s+o.it.reduce((z,i)=>z+(i.cost||0),0),0);
-q('olist').innerHTML=`<p><b>Damage/waste cost this month: ${N(loss)}</b></p>`+a.map(o=>`<div class="card"><b>${T[o.ty]}</b> · ${esc(o.d)}<br>${esc(o.who)} ${esc(o.note)}<br>${o.it.map(i=>`${i.q} × ${esc(i.p)} ${esc(i.l)}`).join('<br>')}${o.amt?'<br>Refunded '+N(o.amt):''}<div class="row" style="margin-top:8px">${['quo','po','wb'].includes(o.ty)?`<button class="ghost" data-wa="${o.id}">WhatsApp</button><button class="ghost" data-pr="${o.id}">Print</button>`:''}${o.ty==='po'&&!o.got?`<button class="ghost" data-got="${o.id}">Goods received</button>`:''}<button class="ghost" data-del="${o.id}">Delete</button></div></div>`).join('')}
-q('olist').onclick=e=>{const d=e.target.dataset,id=d.wa||d.pr||d.got||d.del,o=OP.find(x=>x.id==id);if(!o)return;
+q('k_olist').innerHTML=`<p><b>Damage/waste cost this month: ${N(loss)}</b></p>`+a.map(o=>`<div class="card"><b>${T[o.ty]}</b> · ${esc(o.d)}<br>${esc(o.who)} ${esc(o.note)}<br>${o.it.map(i=>`${i.q} × ${esc(i.p)} ${esc(i.l)}`).join('<br>')}${o.amt?'<br>Refunded '+N(o.amt):''}${['quo','po','wb'].includes(o.ty)?`<button class="btn" data-wa="${o.id}" style="margin-top:10px">📲 Send on WhatsApp</button><div class="row" style="margin-top:8px"><button class="ghost" data-dn="${o.id}">⬇ Download PNG</button><button class="ghost" data-pr="${o.id}">🖨️ Print PNG</button></div><button class="ghost" data-pv="${o.id}" style="width:100%;margin-top:8px">👁️ Preview</button>`:''}<div class="row" style="margin-top:8px">${o.ty==='po'&&!o.got?`<button class="ghost" data-got="${o.id}">Goods received</button>`:''}<button class="ghost" data-del="${o.id}">Delete</button></div></div>`).join('')}
+function draft(){if(+q('k_oq').value>0)add();if(!items.length)return void toast('Choose size and quantity first');return{id:did,d:q('k_od').value||today(),ty:ty(),who:q('k_on').value.trim(),ph:q('k_oph').value.trim(),note:q('k_ont').value.trim(),it:items}}
+q('k_olist').onclick=e=>{const d=e.target.dataset,id=d.wa||d.pr||d.dn||d.pv||d.got||d.del,o=id==1?draft():OP.find(x=>x.id==id);if(!o)return;
 if(d.wa){let n=o.ph.replace(/\D/g,'');if(n.startsWith('0'))n='234'+n.slice(1);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(text(o)))}
-if(d.pr){const w=window.open('');if(!w)return toast('Allow pop-ups to print');w.document.write('<pre style="font:16px sans-serif;white-space:pre-wrap">'+esc(text(o).replace(/\*/g,''))+'</pre>');w.document.close();w.print()}
+if(d.dn){const l=document.createElement('a');l.href=png(o,720);l.download=o.ty+'-'+String(o.id).slice(-6)+'.png';document.body.appendChild(l);l.click();l.remove();return}
+if(d.pr){const mm=$('#prp').value==='80'?80:58,w=window.open('');if(!w)return toast('Allow pop-ups to print');w.document.write(`<style>@page{margin:0}body{margin:0}img{width:${mm}mm}</style><img src="${png(o,mm===80?576:384)}" onload="window.print()">`);w.document.close();return}
+if(d.pv){const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:999;background:#000c;overflow:auto;padding:40px 12px';b.innerHTML=`<img src="${png(o,720)}" style="width:100%;max-width:720px;display:block;margin:auto"><p style="color:#fff;text-align:center">Tap to close</p>`;b.onclick=()=>b.remove();document.body.appendChild(b);return}
 if(d.got){if(!confirm('Add these goods to stock?'))return;let miss=0;o.it.forEach(i=>{const v=size(i);i.sk=!!v&&v.st!=null;if(!i.sk)miss++});o.got=today();o.dir=1;move(o,1);sv('jgv_prods',P);sv('jgv_ops',OP);toast(miss?'Set stock manually for '+miss+' untracked item(s)':'Stock added')}
 if(d.del){if(!confirm('Delete this record? Any stock change and refund will be reversed.'))return;if(o.dir){move(o,-o.dir);sv('jgv_prods',P)}if(o.amt){X=X.filter(x=>x.id!==o.id);sv('jgv_exp',X)}OP=OP.filter(x=>x!==o);sv('jgv_ops',OP)}
 list2();fill();stock();expR();mnyR();summ()};
-q('oit').onclick=e=>{if(e.target.dataset.k!=null){items.splice(+e.target.dataset.k,1);lines()}};
-q('oty').onchange=()=>{items=[];lines();form()};q('opr').onchange=sz2;q('osz').onchange=price;q('oadd').onclick=add;q('osv').onclick=save;
-window.opsR=()=>{if(!q('od').value)q('od').value=today();form();list2()};})();
+q('k_obar').onclick=q('k_olist').onclick;
+q('k_oit').onclick=e=>{if(e.target.dataset.k!=null){items.splice(+e.target.dataset.k,1);lines()}};
+q('k_oty').onchange=()=>{items=[];lines();form()};q('k_opr').onchange=sz2;q('k_osz').onchange=price;q('k_oadd').onclick=add;q('k_osv').onclick=save;
+window.opsR=()=>{if(!q('k_od').value)q('k_od').value=today();form();list2()};})();
 </script>
 </body></html>
